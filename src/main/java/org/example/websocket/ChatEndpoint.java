@@ -62,8 +62,8 @@ public class ChatEndpoint {
                 // 查找接收者的会话
                 Session receiverSession = sessions.get(receiver);
                 if (receiverSession != null && receiverSession.isOpen()) {
-                    // 发送消息给指定的接收者
-                    receiverSession.getBasicRemote().sendText(sender + ": " + content);
+                    // 发送消息给指定的接收者，格式为 CHAT:发送者:消息内容
+                    receiverSession.getBasicRemote().sendText("CHAT:" + sender + ":" + content);
                 }
             } else {
                 // 如果不是特定格式，广播消息给所有连接的客户端
