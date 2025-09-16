@@ -21,8 +21,19 @@ public class Main {
                     System.err.println("设置系统外观时发生错误:");
                     e.printStackTrace(System.err);
                 }
-                new LoginFrame().setVisible(true);
+                
+                // 创建并显示登录界面
+                LoginFrame loginFrame = new LoginFrame();
+                loginFrame.setVisible(true);
             }
         });
+        
+        // 保持主线程运行，防止程序退出
+        try {
+            Thread.currentThread().join();
+        } catch (InterruptedException e) {
+            System.err.println("主线程被中断: " + e.getMessage());
+            Thread.currentThread().interrupt();
+        }
     }
 }

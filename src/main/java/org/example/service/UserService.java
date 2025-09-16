@@ -3,7 +3,11 @@ package org.example.service;
 import org.apache.ibatis.session.SqlSession;
 import org.example.mapper.UserMapper;
 import org.example.model.User;
+import org.example.model.Friendship;
+import org.example.model.Message;
 import org.example.util.MyBatisUtil;
+
+import java.util.List;
 
 public class UserService {
     
@@ -87,6 +91,145 @@ public class UserService {
             System.err.println("用户认证时发生异常: " + e.getMessage());
             e.printStackTrace(System.err);
             return false;
+        }
+    }
+    
+    public User findUserByUsername(String username) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            return userMapper.findByUsername(username);
+        } catch (Exception e) {
+            System.err.println("根据用户名查找用户时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return null;
+        }
+    }
+    
+    public User findUserById(Long id) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            return userMapper.findById(id);
+        } catch (Exception e) {
+            System.err.println("根据ID查找用户时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return null;
+        }
+    }
+    
+    public List<User> findAllUsers() {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            return userMapper.findAllUsers();
+        } catch (Exception e) {
+            System.err.println("查找所有用户时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return null;
+        }
+    }
+    
+    public boolean sendFriendRequest(Long userId, Long friendId) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            
+            // 检查是否已经存在好友关系
+            Friendship existingFriendship = findFriendshipBetweenUsers(userId, friendId);
+            if (existingFriendship != null) {
+                return false; // 好友关系已存在
+            }
+            
+            // 创建好友申请
+            Friendship friendship = new Friendship(userId, friendId, "pending");
+            int result = userMapper.insertFriendship(friendship);
+            
+            if (result > 0) {
+                sqlSession.commit();
+                return true; // 好友申请发送成功
+            } else {
+                sqlSession.rollback();
+                return false; // 好友申请发送失败
+            }
+        } catch (Exception e) {
+            System.err.println("发送好友申请时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
+        }
+    }
+    
+    public List<Friendship> findFriendshipsByUserId(Long userId) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            return userMapper.findFriendshipsByUserId(userId);
+        } catch (Exception e) {
+            System.err.println("查找好友关系时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return null;
+        }
+    }
+    
+    public boolean acceptFriendRequest(Long userId, Long friendId) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            
+            // 更新好友关系状态
+            int result = userMapper.updateFriendshipStatus(userId, friendId, "accepted");
+            
+            if (result > 0) {
+                sqlSession.commit();
+                return true; // 好友申请接受成功
+            } else {
+                sqlSession.rollback();
+                return false; // 好友申请接受失败
+            }
+        } catch (Exception e) {
+            System.err.println("接受好友申请时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
+        }
+    }
+    
+    public Friendship findFriendshipBetweenUsers(Long userId, Long friendId) {
+        List<Friendship> friendships = findFriendshipsByUserId(userId);
+        if (friendships != null) {
+            for (Friendship friendship : friendships) {
+                if ((friendship.getUserId().equals(userId) && friendship.getFriendId().equals(friendId)) ||
+                    (friendship.getUserId().equals(friendId) && friendship.getFriendId().equals(userId))) {
+                    return friendship;
+                }
+            }
+        }
+        return null;
+    }
+    
+    public boolean sendMessage(Long senderId, Long receiverId, String content) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            
+            // 创建消息
+            Message message = new Message(senderId, receiverId, content);
+            int result = userMapper.insertMessage(message);
+            
+            if (result > 0) {
+                sqlSession.commit();
+                return true; // 消息发送成功
+            } else {
+                sqlSession.rollback();
+                return false; // 消息发送失败
+            }
+        } catch (Exception e) {
+            System.err.println("发送消息时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
+        }
+    }
+    
+    public List<Message> findMessagesByReceiverId(Long receiverId) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            return userMapper.findMessagesByReceiverId(receiverId);
+        } catch (Exception e) {
+            System.err.println("查找消息时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return null;
         }
     }
 }

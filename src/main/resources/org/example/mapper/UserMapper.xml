@@ -10,6 +10,23 @@
         <result property="password" column="password"/>
         <result property="email" column="email"/>
     </resultMap>
+    
+    <!-- 好友关系结果映射 -->
+    <resultMap id="FriendshipResultMap" type="org.example.model.Friendship">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="friendId" column="friend_id"/>
+        <result property="status" column="status"/>
+    </resultMap>
+    
+    <!-- 消息结果映射 -->
+    <resultMap id="MessageResultMap" type="org.example.model.Message">
+        <id property="id" column="id"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="content" column="content"/>
+        <result property="timestamp" column="timestamp"/>
+    </resultMap>
 
     <!-- 根据用户名查找用户 -->
     <select id="findByUsername" parameterType="string" resultMap="UserResultMap">
@@ -30,4 +47,59 @@
         INSERT INTO users(username, password, email)
         VALUES(#{username}, #{password}, #{email})
     </insert>
+    
+    <!-- 根据ID查找用户 -->
+    <select id="findById" parameterType="long" resultMap="UserResultMap">
+        SELECT id, username, password, email
+        FROM users
+        WHERE id = #{id}
+    </select>
+    
+    <!-- 查找所有用户 -->
+    <select id="findAllUsers" resultMap="UserResultMap">
+        SELECT id, username, password, email
+        FROM users
+    </select>
+    
+    <!-- 插入好友关系 -->
+    <insert id="insertFriendship" parameterType="org.example.model.Friendship">
+        INSERT INTO friendships(user_id, friend_id, status)
+        VALUES(#{userId}, #{friendId}, #{status})
+    </insert>
+    
+    <!-- 根据用户ID查找好友关系 -->
+    <select id="findFriendshipsByUserId" parameterType="long" resultMap="FriendshipResultMap">
+        SELECT id, user_id, friend_id, status
+        FROM friendships
+        WHERE user_id = #{userId} OR friend_id = #{userId}
+    </select>
+    
+    <!-- 更新好友关系状态 -->
+    <update id="updateFriendshipStatus">
+        UPDATE friendships
+        SET status = #{status}
+        WHERE (user_id = #{userId} AND friend_id = #{friendId}) 
+           OR (user_id = #{friendId} AND friend_id = #{userId})
+    </update>
+    
+    <!-- 根据ID查找好友关系 -->
+    <select id="findFriendshipById" parameterType="long" resultMap="FriendshipResultMap">
+        SELECT id, user_id, friend_id, status
+        FROM friendships
+        WHERE id = #{id}
+    </select>
+    
+    <!-- 插入消息 -->
+    <insert id="insertMessage" parameterType="org.example.model.Message">
+        INSERT INTO messages(sender_id, receiver_id, content, timestamp)
+        VALUES(#{senderId}, #{receiverId}, #{content}, #{timestamp})
+    </insert>
+    
+    <!-- 根据接收者ID查找消息 -->
+    <select id="findMessagesByReceiverId" parameterType="long" resultMap="MessageResultMap">
+        SELECT id, sender_id, receiver_id, content, timestamp
+        FROM messages
+        WHERE receiver_id = #{receiverId}
+        ORDER BY timestamp ASC
+    </select>
 </mapper>

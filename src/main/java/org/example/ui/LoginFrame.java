@@ -1,5 +1,6 @@
 package org.example.ui;
 
+import org.example.model.User;
 import org.example.service.UserService;
 
 import javax.swing.*;
@@ -101,17 +102,23 @@ public class LoginFrame extends JFrame {
         }
 
         // 实际的登录验证逻辑
-        if (userService.authenticateUser(username, password)) {
-            // 登录成功，跳转到主界面
-            JOptionPane.showMessageDialog(this, "登录成功！", "提示", JOptionPane.INFORMATION_MESSAGE);
-            dispose(); // 关闭当前登录窗口
-            // 打开主界面
-            SwingUtilities.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-                    new MainFrame(username).setVisible(true);
-                }
-            });
+        boolean isAuthenticated = userService.authenticateUser(username, password);
+        if (isAuthenticated) {
+            // 登录成功，获取用户信息
+            User user = userService.findUserByUsername(username);
+            if (user != null) {
+                JOptionPane.showMessageDialog(this, "登录成功！", "提示", JOptionPane.INFORMATION_MESSAGE);
+                dispose(); // 关闭当前登录窗口
+                // 打开主界面
+                SwingUtilities.invokeLater(new Runnable() {
+                    @Override
+                    public void run() {
+                        new MainFrame(username, user.getId()).setVisible(true);
+                    }
+                });
+            } else {
+                JOptionPane.showMessageDialog(this, "用户信息获取失败！", "错误", JOptionPane.ERROR_MESSAGE);
+            }
         } else {
             // 登录失败
             JOptionPane.showMessageDialog(this, "用户名或密码错误！", "错误", JOptionPane.ERROR_MESSAGE);
