@@ -34,6 +34,7 @@ public class MainFrame extends JFrame {
     private JButton acceptButton;
     private JButton rejectButton;
     private JButton deleteFriendButton;
+    private JButton refreshButton;
     private JButton logoutButton;
     
     public MainFrame(String username, Long userId) {
@@ -78,6 +79,7 @@ public class MainFrame extends JFrame {
         acceptButton = new JButton("接受");
         rejectButton = new JButton("拒绝");
         deleteFriendButton = new JButton("删除好友");
+        refreshButton = new JButton("刷新");
         logoutButton = new JButton("退出登录");
     }
 
@@ -147,6 +149,7 @@ public class MainFrame extends JFrame {
         
         // 底部面板 - 退出按钮
         JPanel bottomPanel = new JPanel(new FlowLayout());
+        bottomPanel.add(refreshButton);
         bottomPanel.add(logoutButton);
         add(bottomPanel, BorderLayout.SOUTH);
         
@@ -214,6 +217,19 @@ public class MainFrame extends JFrame {
                         new LoginFrame().setVisible(true);
                     }
                 });
+            }
+        });
+        
+        // 刷新按钮事件
+        refreshButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                // 刷新好友列表和好友申请列表
+                loadFriends();
+                loadPendingRequests();
+                // 清空聊天区域
+                chatArea.setText("");
+                JOptionPane.showMessageDialog(MainFrame.this, "界面已刷新", "提示", JOptionPane.INFORMATION_MESSAGE);
             }
         });
     }
