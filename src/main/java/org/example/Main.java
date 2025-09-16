@@ -3,7 +3,7 @@ package org.example;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-import org.example.ui.RegisterFrame;
+import org.example.ui.LoginFrame;
 import org.example.util.DatabaseInitializer;
 
 public class Main {
@@ -21,7 +21,7 @@ public class Main {
                     System.err.println("设置系统外观时发生错误:");
                     e.printStackTrace(System.err);
                 }
-                new RegisterFrame().setVisible(true);
+                new LoginFrame().setVisible(true);
             }
         });
     }
