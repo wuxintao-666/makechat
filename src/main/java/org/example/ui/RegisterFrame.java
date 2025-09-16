@@ -100,7 +100,14 @@ public class RegisterFrame extends JFrame {
         cancelButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                dispose(); // 关闭窗口
+                dispose(); // 关闭当前窗口
+                // 重新打开登录窗口
+                SwingUtilities.invokeLater(new Runnable() {
+                    @Override
+                    public void run() {
+                        new LoginFrame().setVisible(true);
+                    }
+                });
             }
         });
     }
