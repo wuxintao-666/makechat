@@ -1,18 +1,18 @@
 package org.example.util;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 
 public class DatabaseInitializer {
     private static final String DB_URL = "jdbc:mysql://localhost:3306/?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
     private static final String DB_NAME = "userdb";
     private static final String USERNAME = "root";
-    private static final String PASSWORD = "password";
+    private static final String PASSWORD = "ABCabc314614";
     private static final String INIT_SCRIPT = "db_script/init.sql";
 
     public static void initializeDatabase() {
