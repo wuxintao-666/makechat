@@ -16,9 +16,7 @@ public class DatabaseInitializer {
     private static final String INIT_SCRIPT = "db_script/init.sql";
 
     public static void initializeDatabase() {
-        try {
-            // 创建数据库连接（连接到MySQL服务器）
-            Connection conn = DriverManager.getConnection(DB_URL, USERNAME, PASSWORD);
+        try(Connection conn = DriverManager.getConnection(DB_URL, USERNAME, PASSWORD)){
             
             // 创建数据库
             try (Statement stmt = conn.createStatement()) {
@@ -44,7 +42,8 @@ public class DatabaseInitializer {
             System.out.println("MySQL数据库初始化成功！");
         } catch (SQLException | IOException e) {
             System.err.println("MySQL数据库初始化失败: " + e.getMessage());
-            e.printStackTrace();
+            e.printStackTrace(System.err);
+
         }
     }
 }

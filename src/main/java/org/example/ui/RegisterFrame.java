@@ -161,7 +161,8 @@ public class RegisterFrame extends JFrame {
                     // 设置系统外观
                     UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    System.err.println("设置系统外观时发生异常: " + e.getMessage());
+                    e.printStackTrace(System.err);
                 }
                 new RegisterFrame().setVisible(true);
             }

@@ -15,8 +15,8 @@ public class UserService {
             return false;
         }
         
-        SqlSession sqlSession = MyBatisUtil.getSqlSession();
-        try {
+    
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
             UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
             
             // 检查用户名是否已存在
@@ -43,33 +43,33 @@ public class UserService {
                 return false; // 注册失败
             }
         } catch (Exception e) {
-            sqlSession.rollback();
-            e.printStackTrace();
+            System.err.println("注册用户时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
             return false;
-        } finally {
-            sqlSession.close();
-        }
+        } 
     }
     
     public boolean isUsernameExists(String username) {
-        SqlSession sqlSession = MyBatisUtil.getSqlSession();
-        try {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
             UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
             User user = userMapper.findByUsername(username);
             return user != null;
-        } finally {
-            sqlSession.close();
-        }
+        } catch (Exception e) {
+            System.err.println("检查用户名是否存在时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
+        } 
     }
     
     public boolean isEmailExists(String email) {
-        SqlSession sqlSession = MyBatisUtil.getSqlSession();
-        try {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
             UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
             User user = userMapper.findByEmail(email);
             return user != null;
-        } finally {
-            sqlSession.close();
-        }
+        } catch (Exception e) {
+            System.err.println("检查邮箱是否存在时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
+        } 
     }
 }
