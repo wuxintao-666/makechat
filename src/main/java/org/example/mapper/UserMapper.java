@@ -35,6 +35,9 @@ public interface UserMapper {
     // 根据ID查找好友关系
     Friendship findFriendshipById(@Param("id") Long id);
     
+    // 删除好友关系
+    int deleteFriendship(@Param("userId") Long userId, @Param("friendId") Long friendId);
+    
     // 插入消息
     int insertMessage(Message message);
     

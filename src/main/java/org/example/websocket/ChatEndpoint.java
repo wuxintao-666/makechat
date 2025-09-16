@@ -23,29 +23,59 @@ public class ChatEndpoint {
     
     @OnMessage
     public void onMessage(String message, Session session) throws IOException {
-        // 解析消息格式: 发送者|接收者|消息内容
-        String[] parts = message.split("\\|", 3);
-        if (parts.length == 3) {
-            String sender = parts[0];
-            String receiver = parts[1];
-            String content = parts[2];
-            
-            // 查找接收者的会话
-            Session receiverSession = sessions.get(receiver);
-            if (receiverSession != null && receiverSession.isOpen()) {
-                // 发送消息给指定的接收者
-                receiverSession.getBasicRemote().sendText(sender + ": " + content);
+        // 处理好友请求消息
+        if (message.startsWith("FRIEND_REQUEST:")) {
+            String[] parts = message.split(":");
+            if (parts.length >= 3) {
+                String requester = parts[1]; // 发起请求的用户
+                String targetUser = parts[2]; // 目标用户
+                
+                // 转发好友请求给目标用户
+                sendMessageToUser(targetUser, "FRIEND_REQUEST:" + requester + ":" + targetUser);
             }
-            
-            // 同时发送消息给发送者（用于确认消息已发送）
-            if (session.isOpen()) {
-                session.getBasicRemote().sendText("我: " + content);
+        }
+        // 处理好友请求接受消息
+        else if (message.startsWith("FRIEND_ACCEPTED:")) {
+            String[] parts = message.split(":");
+            if (parts.length >= 3) {
+                String accepter = parts[1]; // 接受请求的用户
+                String requester = parts[2]; // 发起请求的用户
+                
+                // 通知双方好友请求已被接受
+                sendMessageToUser(requester, "FRIEND_ACCEPTED:" + accepter + ":" + requester);
+                sendMessageToUser(accepter, "FRIEND_ACCEPTED:" + accepter + ":" + requester);
+                
+                // 通知双方刷新好友列表
+                sendMessageToUser(requester, "REFRESH_FRIENDS");
+                sendMessageToUser(accepter, "REFRESH_FRIENDS");
             }
-        } else {
-            // 如果不是特定格式，广播消息给所有连接的客户端
-            for (Session s : sessions.values()) {
-                if (s.isOpen()) {
-                    s.getBasicRemote().sendText(message);
+        }
+        // 处理普通聊天消息
+        else {
+            // 解析消息格式: 发送者|接收者|消息内容
+            String[] parts = message.split("\\|", 3);
+            if (parts.length == 3) {
+                String sender = parts[0];
+                String receiver = parts[1];
+                String content = parts[2];
+                
+                // 查找接收者的会话
+                Session receiverSession = sessions.get(receiver);
+                if (receiverSession != null && receiverSession.isOpen()) {
+                    // 发送消息给指定的接收者
+                    receiverSession.getBasicRemote().sendText(sender + ": " + content);
+                }
+                
+                // 同时发送消息给发送者（用于确认消息已发送）
+                if (session.isOpen()) {
+                    session.getBasicRemote().sendText("我: " + content);
+                }
+            } else {
+                // 如果不是特定格式，广播消息给所有连接的客户端
+                for (Session s : sessions.values()) {
+                    if (s.isOpen()) {
+                        s.getBasicRemote().sendText(message);
+                    }
                 }
             }
         }

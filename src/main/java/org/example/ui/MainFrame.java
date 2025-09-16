@@ -33,6 +33,7 @@ public class MainFrame extends JFrame {
     private JButton addFriendButton;
     private JButton acceptButton;
     private JButton rejectButton;
+    private JButton deleteFriendButton;
     private JButton logoutButton;
     
     public MainFrame(String username, Long userId) {
@@ -76,6 +77,7 @@ public class MainFrame extends JFrame {
         addFriendButton = new JButton("添加");
         acceptButton = new JButton("接受");
         rejectButton = new JButton("拒绝");
+        deleteFriendButton = new JButton("删除好友");
         logoutButton = new JButton("退出登录");
     }
 
@@ -94,6 +96,11 @@ public class MainFrame extends JFrame {
         // 好友列表滚动面板
         JScrollPane friendListScrollPane = new JScrollPane(friendList);
         leftPanel.add(friendListScrollPane, BorderLayout.CENTER);
+        
+        // 删除好友按钮面板
+        JPanel deleteFriendPanel = new JPanel(new FlowLayout());
+        deleteFriendPanel.add(deleteFriendButton);
+        leftPanel.add(deleteFriendPanel, BorderLayout.NORTH);
         
         // 添加好友面板
         JPanel addFriendPanel = new JPanel(new BorderLayout());
@@ -187,6 +194,14 @@ public class MainFrame extends JFrame {
             }
         });
         
+        // 删除好友按钮事件
+        deleteFriendButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                deleteFriend();
+            }
+        });
+        
         // 退出登录按钮事件
         logoutButton.addActionListener(new ActionListener() {
             @Override
@@ -214,10 +229,55 @@ public class MainFrame extends JFrame {
             chatClient = new ChatClient();
             chatClient.setMessageHandler(new ChatClient.MessageHandler() {
                 @Override
-                public void onMessage(String message) {
-                    // 在聊天区域显示接收到的消息
+            public void onMessage(String message) {
+                if (message.startsWith("CHAT:")) {
+                    // 处理聊天消息
+                    String[] parts = message.split(":", 3);
+                    if (parts.length == 3) {
+                        String sender = parts[1];
+                        String content = parts[2];
+                        chatArea.append(sender + ": " + content + "\n");
+                    }
+                } else if (message.startsWith("USER_STATUS:")) {
+                    // 处理用户状态消息
+                    String[] parts = message.split(":");
+                    if (parts.length == 3) {
+                        String username = parts[1];
+                        String status = parts[2];
+                        // 更新用户状态的逻辑可以在这里实现
+                        System.out.println("用户 " + username + " 状态更新为: " + status);
+                    }
+                } else if (message.startsWith("FRIEND_REQUEST:")) {
+                    // 处理好友请求消息
+                    String[] parts = message.split(":");
+                    if (parts.length >= 3) {
+                        String requester = parts[1];
+                        // 显示好友请求对话框
+                        SwingUtilities.invokeLater(() -> {
+                            int option = JOptionPane.showConfirmDialog(
+                                MainFrame.this,
+                                requester + " 想添加您为好友，是否接受？",
+                                "好友请求",
+                                JOptionPane.YES_NO_OPTION
+                            );
+                            
+                            if (option == JOptionPane.YES_OPTION) {
+                                // 接受好友请求
+                                acceptFriendRequestFromWebSocket(requester);
+                            }
+                        });
+                    }
+                } else if (message.startsWith("REFRESH_FRIENDS")) {
+                    // 刷新好友列表
+                    SwingUtilities.invokeLater(() -> {
+                        loadFriends();
+                        loadPendingRequests();
+                    });
+                } else {
+                    // 处理其他消息
                     chatArea.append(message + "\n");
                 }
+            }
             });
             
             // 在后台线程中连接到WebSocket服务器，添加重试机制
@@ -336,6 +396,11 @@ public class MainFrame extends JFrame {
                     // 发送好友申请
                     boolean success = userService.sendFriendRequest(loggedInUserId, targetUser.getId());
                     if (success) {
+                        // 通过WebSocket发送好友请求消息
+                        if (chatClient != null) {
+                            String friendRequestMessage = "FRIEND_REQUEST:" + loggedInUser + ":" + friendUsername;
+                            chatClient.sendMessage(friendRequestMessage);
+                        }
                         JOptionPane.showMessageDialog(this, "好友申请已发送", "提示", JOptionPane.INFORMATION_MESSAGE);
                         addFriendField.setText("");
                     } else {
@@ -372,8 +437,11 @@ public class MainFrame extends JFrame {
                 boolean success = userService.acceptFriendRequest(requester.getId(), loggedInUserId);
                 if (success) {
                     JOptionPane.showMessageDialog(this, "好友申请已接受", "提示", JOptionPane.INFORMATION_MESSAGE);
-                    loadPendingRequests();
-                    loadFriends();
+                    // 使用SwingUtilities.invokeLater确保在EDT中更新UI
+                    SwingUtilities.invokeLater(() -> {
+                        loadPendingRequests();
+                        loadFriends();
+                    });
                 } else {
                     JOptionPane.showMessageDialog(this, "接受好友申请失败", "错误", JOptionPane.ERROR_MESSAGE);
                 }
@@ -396,7 +464,91 @@ public class MainFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "请选择一个好友申请", "提示", JOptionPane.INFORMATION_MESSAGE);
         }
     }
+    
+    private void deleteFriend() {
+        String friendUsername = friendList.getSelectedValue();
+        if (friendUsername != null) {
+            // 确认删除操作
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "确定要删除好友 " + friendUsername + " 吗？",
+                "确认删除",
+                JOptionPane.YES_NO_OPTION
+            );
+            
+            if (option == JOptionPane.YES_OPTION) {
+                // 查找要删除的好友
+                User friend = null;
+                List<User> allUsers = userService.findAllUsers();
+                if (allUsers != null) {
+                    for (User user : allUsers) {
+                        if (user.getUsername().equals(friendUsername)) {
+                            friend = user;
+                            break;
+                        }
+                    }
+                }
+                
+                if (friend != null) {
+                    // 删除好友关系
+                    boolean success = userService.deleteFriend(loggedInUserId, friend.getId());
+                    if (success) {
+                        // 通知好友删除操作
+                        if (chatClient != null) {
+                            String deleteMessage = "FRIEND_DELETED:" + loggedInUser + ":" + friendUsername;
+                            chatClient.sendMessage(deleteMessage);
+                        }
+                        
+                        // 刷新好友列表
+                        loadFriends();
+                        JOptionPane.showMessageDialog(this, "好友已删除", "提示", JOptionPane.INFORMATION_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(this, "删除好友失败", "错误", JOptionPane.ERROR_MESSAGE);
+                    }
+                } else {
+                    JOptionPane.showMessageDialog(this, "用户不存在", "错误", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        } else {
+            JOptionPane.showMessageDialog(this, "请选择一个好友删除", "提示", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
 
+    private void acceptFriendRequestFromWebSocket(String requesterUsername) {
+        // 查找申请者
+        User requester = null;
+        List<User> allUsers = userService.findAllUsers();
+        if (allUsers != null) {
+            for (User user : allUsers) {
+                if (user.getUsername().equals(requesterUsername)) {
+                    requester = user;
+                    break;
+                }
+            }
+        }
+        
+        if (requester != null) {
+            // 接受好友申请
+            boolean success = userService.acceptFriendRequest(requester.getId(), loggedInUserId);
+            if (success) {
+                // 通知服务器好友请求已被接受
+                if (chatClient != null) {
+                    chatClient.sendMessage("FRIEND_ACCEPTED:" + loggedInUser + ":" + requesterUsername);
+                }
+                
+                // 刷新好友列表
+                SwingUtilities.invokeLater(() -> {
+                    loadFriends();
+                    loadPendingRequests();
+                });
+            } else {
+                JOptionPane.showMessageDialog(this, "接受好友申请失败", "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        } else {
+            JOptionPane.showMessageDialog(this, "用户不存在", "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override

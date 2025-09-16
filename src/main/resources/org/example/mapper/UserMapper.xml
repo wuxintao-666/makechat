@@ -89,6 +89,13 @@
         WHERE id = #{id}
     </select>
     
+    <!-- 删除好友关系 -->
+    <delete id="deleteFriendship">
+        DELETE FROM friendships
+        WHERE (user_id = #{userId} AND friend_id = #{friendId}) 
+           OR (user_id = #{friendId} AND friend_id = #{userId})
+    </delete>
+    
     <!-- 插入消息 -->
     <insert id="insertMessage" parameterType="org.example.model.Message">
         INSERT INTO messages(sender_id, receiver_id, content, timestamp)

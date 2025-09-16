@@ -170,7 +170,7 @@ public class UserService {
         try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
             UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
             
-            // 更新好友关系状态
+            // 更新好友关系状态（包括双向关系）
             int result = userMapper.updateFriendshipStatus(userId, friendId, "accepted");
             
             if (result > 0) {
@@ -230,6 +230,28 @@ public class UserService {
             System.err.println("查找消息时发生异常: " + e.getMessage());
             e.printStackTrace(System.err);
             return null;
+        }
+    }
+    
+    public boolean deleteFriend(Long userId, Long friendId) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            
+            // 删除双向好友关系
+            int result1 = userMapper.deleteFriendship(userId, friendId);
+            int result2 = userMapper.deleteFriendship(friendId, userId);
+            
+            if (result1 > 0 || result2 > 0) {
+                sqlSession.commit();
+                return true; // 好友关系删除成功
+            } else {
+                sqlSession.rollback();
+                return false; // 好友关系删除失败
+            }
+        } catch (Exception e) {
+            System.err.println("删除好友时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
         }
     }
 }
