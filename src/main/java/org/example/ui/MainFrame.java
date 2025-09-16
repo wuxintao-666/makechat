@@ -189,6 +189,14 @@ public class MainFrame extends JFrame {
         logoutButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // 关闭WebSocket连接
+                if (chatClient != null) {
+                    try {
+                        chatClient.close(); // 需要在ChatClient中添加close方法
+                    } catch (Exception ex) {
+                        System.err.println("关闭WebSocket连接时出错: " + ex.getMessage());
+                    }
+                }
                 dispose(); // 关闭当前窗口
                 // 重新打开登录窗口
                 SwingUtilities.invokeLater(new Runnable() {

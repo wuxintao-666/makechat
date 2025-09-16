@@ -57,6 +57,12 @@ public class ChatClient {
         this.messageHandler = handler;
     }
 
+    public void close() throws Exception {
+        if (session != null && session.isOpen()) {
+            session.close();
+        }
+    }
+
     public interface MessageHandler {
         void onMessage(String message);
     }
