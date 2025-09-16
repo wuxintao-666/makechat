@@ -72,4 +72,21 @@ public class UserService {
             return false;
         } 
     }
+    
+    public boolean authenticateUser(String username, String password) {
+        try(SqlSession sqlSession = MyBatisUtil.getSqlSession()){
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            User user = userMapper.findByUsername(username);
+            
+            // 检查用户是否存在且密码匹配
+            if (user != null && user.getPassword().equals(password)) {
+                return true;
+            }
+            return false;
+        } catch (Exception e) {
+            System.err.println("用户认证时发生异常: " + e.getMessage());
+            e.printStackTrace(System.err);
+            return false;
+        }
+    }
 }

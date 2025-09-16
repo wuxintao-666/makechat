@@ -6,6 +6,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import org.example.ui.MainFrame;
 
 public class LoginFrame extends JFrame {
     private JTextField usernameField;
@@ -99,9 +100,22 @@ public class LoginFrame extends JFrame {
             return;
         }
 
-        // 这里可以添加实际的登录验证逻辑
-        // 目前我们只是简单地显示一个消息
-        JOptionPane.showMessageDialog(this, "登录功能将在后续实现！", "提示", JOptionPane.INFORMATION_MESSAGE);
+        // 实际的登录验证逻辑
+        if (userService.authenticateUser(username, password)) {
+            // 登录成功，跳转到主界面
+            JOptionPane.showMessageDialog(this, "登录成功！", "提示", JOptionPane.INFORMATION_MESSAGE);
+            dispose(); // 关闭当前登录窗口
+            // 打开主界面
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    new MainFrame(username).setVisible(true);
+                }
+            });
+        } else {
+            // 登录失败
+            JOptionPane.showMessageDialog(this, "用户名或密码错误！", "错误", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void setupFrame() {
