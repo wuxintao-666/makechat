@@ -65,11 +65,6 @@ public class ChatEndpoint {
                     // 发送消息给指定的接收者
                     receiverSession.getBasicRemote().sendText(sender + ": " + content);
                 }
-                
-                // 同时发送消息给发送者（用于确认消息已发送）
-                if (session.isOpen()) {
-                    session.getBasicRemote().sendText("我: " + content);
-                }
             } else {
                 // 如果不是特定格式，广播消息给所有连接的客户端
                 for (Session s : sessions.values()) {
