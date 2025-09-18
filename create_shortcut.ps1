@@ -12,7 +12,7 @@ $shell = New-Object -ComObject WScript.Shell
 
 # 创建快捷方式
 $shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "java"
+$shortcut.TargetPath = "javaw"
 $shortcut.Arguments = "-jar `"$jarPath`""
 $shortcut.WorkingDirectory = "D:\idea_java\makechat"
 $shortcut.IconLocation = "D:\idea_java\makechat\src\main\resources\makechat.ico,0"
