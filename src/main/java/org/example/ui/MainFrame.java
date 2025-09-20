@@ -15,6 +15,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.HttpEntity;
+import org.apache.http.util.EntityUtils;
+import org.json.JSONObject;
+
 public class MainFrame extends JFrame {
     private String loggedInUser;
     private Long loggedInUserId;
@@ -41,6 +50,8 @@ public class MainFrame extends JFrame {
     private JTextArea chatOnlyArea;
     private JTextField chatOnlyMessageField;
     private JButton chatOnlySendButton;
+    private JButton chatOnlySummaryButton; // 新增的总结按钮
+    private JTextArea chatOnlySummaryArea; // 用于显示总结结果的文本框
     private String currentChatFriend; // 当前聊天的好友
     
     // 用于存储每个好友的聊天记录
@@ -92,6 +103,14 @@ public class MainFrame extends JFrame {
         
         chatOnlyMessageField = new JTextField();
         chatOnlySendButton = new JButton("发送");
+        
+        // 初始化总结按钮和总结结果显示区域
+        chatOnlySummaryButton = new JButton("总结聊天记录");
+        chatOnlySummaryArea = new JTextArea();
+        chatOnlySummaryArea.setEditable(false);
+        chatOnlySummaryArea.setLineWrap(true);
+        chatOnlySummaryArea.setWrapStyleWord(true);
+        chatOnlySummaryArea.setPreferredSize(new Dimension(380, 100));
     }
 
     private void setupLayout() {
@@ -583,6 +602,16 @@ public class MainFrame extends JFrame {
             chatScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
             chatOnlyFrame.add(chatScrollPane, BorderLayout.CENTER);
             
+            // 总结按钮和结果显示区域
+            JPanel summaryPanel = new JPanel(new BorderLayout());
+            summaryPanel.add(chatOnlySummaryButton, BorderLayout.NORTH);
+            
+            JScrollPane summaryScrollPane = new JScrollPane(chatOnlySummaryArea);
+            summaryScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+            summaryPanel.add(summaryScrollPane, BorderLayout.CENTER);
+            
+            chatOnlyFrame.add(summaryPanel, BorderLayout.EAST);
+            
             // 消息输入面板
             JPanel messagePanel = new JPanel(new BorderLayout());
             messagePanel.add(chatOnlyMessageField, BorderLayout.CENTER);
@@ -590,12 +619,20 @@ public class MainFrame extends JFrame {
             chatOnlyFrame.add(messagePanel, BorderLayout.SOUTH);
             
             // 设置窗口属性
-            chatOnlyFrame.setSize(400, 500);
+            chatOnlyFrame.setSize(600, 500);
             chatOnlyFrame.setLocationRelativeTo(this);
             chatOnlyFrame.setVisible(true);
             
             // 显示该好友的聊天记录
             displayChatHistory(selectedFriend);
+            
+            // 添加总结按钮的事件处理
+            chatOnlySummaryButton.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    summarizeChatHistory(selectedFriend);
+                }
+            });
         } else {
             JOptionPane.showMessageDialog(this, "请选择一个好友", "提示", JOptionPane.INFORMATION_MESSAGE);
         }
@@ -645,6 +682,129 @@ public class MainFrame extends JFrame {
         chatOnlyArea.setCaretPosition(chatOnlyArea.getDocument().getLength());
     }
     
+    // 总结聊天记录的方法
+    private void summarizeChatHistory(String friend) {
+        // 获取聊天记录
+        if (!chatHistories.containsKey(friend)) {
+            JOptionPane.showMessageDialog(chatOnlyFrame, "没有聊天记录可以总结", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        
+        StringBuilder chatHistory = chatHistories.get(friend);
+        if (chatHistory.length() == 0) {
+            JOptionPane.showMessageDialog(chatOnlyFrame, "没有聊天记录可以总结", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        
+        // 显示正在总结的提示
+        chatOnlySummaryArea.setText("正在总结聊天记录...");
+        
+        // 在新线程中执行API调用，避免阻塞UI
+        new Thread(() -> {
+            try {
+                String summary = callDashScopeAPI(chatHistory.toString());
+                // 在UI线程中更新结果
+                SwingUtilities.invokeLater(() -> {
+                    chatOnlySummaryArea.setText(summary);
+                });
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    chatOnlySummaryArea.setText("总结失败: " + e.getMessage());
+                });
+            }
+        }).start();
+    }
+    
+    // 调用DashScope API进行文本总结
+    private String callDashScopeAPI(String chatHistory) throws Exception {
+        // 这里需要替换为你的实际API Key
+        String apiKey = System.getenv("DASHSCOPE_API_KEY");
+        if (apiKey == null || apiKey.isEmpty()) {
+            throw new Exception("请设置DASHSCOPE_API_KEY环境变量");
+        }
+        
+        String apiUrl = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation";
+        
+        // 创建HTTP客户端
+        CloseableHttpClient httpClient = HttpClients.createDefault();
+        
+        try {
+            // 构建请求
+            HttpPost httpPost = new HttpPost(apiUrl);
+            httpPost.setHeader("Authorization", "Bearer " + apiKey);
+            httpPost.setHeader("Content-Type", "application/json");
+            httpPost.setHeader("X-DashScope-SSE", "enable");
+            
+            // 构建请求体
+            JSONObject requestBody = new JSONObject();
+            requestBody.put("model", "qwen-turbo");
+            
+            JSONObject input = new JSONObject();
+            String prompt = "请总结以下聊天记录的主要内容，简洁明了：\n\n" + chatHistory;
+            input.put("prompt", prompt);
+            
+            requestBody.put("input", input);
+            
+            JSONObject parameters = new JSONObject();
+            parameters.put("max_tokens", 500);
+            requestBody.put("parameters", parameters);
+            
+            StringEntity entity = new StringEntity(requestBody.toString(), "UTF-8");
+            httpPost.setEntity(entity);
+            
+            // 发送请求
+            CloseableHttpResponse response = httpClient.execute(httpPost);
+            
+            try {
+                HttpEntity responseEntity = response.getEntity();
+                if (responseEntity != null) {
+                    String responseString = EntityUtils.toString(responseEntity);
+                    
+                    // 检查响应是否为空
+                    if (responseString == null || responseString.trim().isEmpty()) {
+                        throw new Exception("API响应为空");
+                    }
+                    
+                    // 处理SSE流式响应
+                    String finalText = "";
+                    String[] lines = responseString.split("\n");
+                    
+                    for (String line : lines) {
+                        if (line.startsWith("data:")) {
+                            String jsonData = line.substring(5).trim(); // 去掉"data:"前缀
+                            try {
+                                JSONObject jsonResponse = new JSONObject(jsonData);
+                                if (jsonResponse.has("output") && jsonResponse.getJSONObject("output").has("text")) {
+                                    finalText = jsonResponse.getJSONObject("output").getString("text");
+                                    // 如果finish_reason为stop，表示这是最终结果
+                                    if (jsonResponse.getJSONObject("output").has("finish_reason") && 
+                                        "stop".equals(jsonResponse.getJSONObject("output").getString("finish_reason"))) {
+                                        break;
+                                    }
+                                }
+                            } catch (Exception e) {
+                                // 忽略解析单个数据块时的错误，继续处理下一个数据块
+                                continue;
+                            }
+                        }
+                    }
+                    
+                    if (!finalText.isEmpty()) {
+                        return finalText;
+                    } else {
+                        throw new Exception("未能从API响应中提取有效文本内容: " + responseString);
+                    }
+                } else {
+                    throw new Exception("API响应为空");
+                }
+            } finally {
+                response.close();
+            }
+        } finally {
+            httpClient.close();
+        }
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
