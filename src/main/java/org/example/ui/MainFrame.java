@@ -740,7 +740,12 @@ public class MainFrame extends JFrame {
             requestBody.put("model", "qwen-turbo");
             
             JSONObject input = new JSONObject();
-            String prompt = "请总结以下聊天记录的主要内容，简洁明了：\n\n" + chatHistory;
+            String prompt = "请总结以下聊天记录的主要内容，要求如下：\n" +
+                           "1. 简洁明了地概括聊天的主要话题\n" +
+                           "2. 提取重要的信息点和关键结论\n" +
+                           "3. 如果有具体的时间、地点、人物或事件，请明确指出\n" +
+                           "4. 总结长度控制在100字以内\n\n" +
+                           "聊天记录：\n" + chatHistory;
             input.put("prompt", prompt);
             
             requestBody.put("input", input);
